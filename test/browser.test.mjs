@@ -6,11 +6,9 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { demoPlan, record } from '../src/capture.mjs';
-import { readPlan, validate } from '../src/plan.mjs';
-import { runReview, render } from '../src/review.mjs';
-import { chromium } from 'playwright';
-import { browserEnv } from '../src/browser.mjs';
+import { demoPlan, record, browserEnv } from '../plugins/browser-review/runtime/capture.mjs';
+import { readPlan, validate, runReview, render } from '../plugins/browser-review/runtime/review.mjs';
+import { browserTools, browserOptions } from '../plugins/browser-review/runtime/tools.mjs';
 
 async function workspace(t) {
   const dir = await mkdtemp(join(tmpdir(), 'browser-check-'));
@@ -108,7 +106,8 @@ test('真实录屏、点击时间、聚焦、卡片与浏览器回放', async (t
   assert.equal(card.host[0].video.fps, 30);
   const fragment = await readFile(join(dir, 'delivery', card.inline[0].file), 'utf8');
   assert(Buffer.byteLength(fragment) < 1000000);
-  const browser = await chromium.launch({ env: browserEnv() });
+  const tools = await browserTools(false);
+  const browser = await tools.chromium.launch({ env: browserEnv(), ...(await browserOptions(tools)) });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1024, height: 680 } });
   const exceptions = [];
@@ -151,4 +150,19 @@ test('目标返回错误页面时，不能以隐藏检查通过验收', async (t
     });
     await assert.rejects(record(p, dir), /未成功加载|DevTools 操作失败/);
   }
+});
+
+test('本地准备阶段失败时不落任何画面，不执行验收动作', async (t) => {
+  const dir = await workspace(t);
+  const p = await readPlan(fileURLToPath(demoPlan));
+  await assert.rejects(
+    runReview(p, dir, {
+      beforeRecord: async (page) => {
+        assert(await page.locator('#list').isVisible());
+        throw new Error('未进入目标页');
+      },
+    }),
+    /未进入目标页/,
+  );
+  assert.deepEqual(await readdir(dir), []);
 });

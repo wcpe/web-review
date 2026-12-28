@@ -1,10 +1,41 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { renderReview, timeline } from '@browser-review/player';
-import { sliceTimeline } from '../packages/review-player/media.mjs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { demoPlan } from '../plugins/browser-review/runtime/capture.mjs';
+import { readPlan, validate } from '../plugins/browser-review/runtime/review.mjs';
+
+import { renderReview, timeline } from '../plugins/browser-review/runtime/player.mjs';
+import { sliceTimeline } from '../plugins/browser-review/runtime/media.mjs';
+
+test('YAML 和 JSON 计划使用同一套校验规则', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'plan-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const plan = await readPlan(fileURLToPath(demoPlan));
+  const file = join(dir, 'plan.json');
+  await writeFile(file, JSON.stringify(plan));
+  assert.deepEqual(await readPlan(file), plan);
+  assert.equal((await readPlan(file, { driver: 'devtools' })).driver, 'devtools');
+  const broken = join(dir, 'bad.yml');
+  await writeFile(broken, 'title: a\ntitle: private-form-value');
+  await assert.rejects(readPlan(broken), (err) => !err.message.includes('private-form-value'));
+});
+test('不执行无预期、非法 URL、伪造结论或不受支持的输入', async () => {
+  const plan = await readPlan(fileURLToPath(demoPlan));
+  for (const url of ['file:///settings', 'javascript:1', 'https://user:pw@example.org'])
+    assert.throws(() => validate({ ...plan, url }));
+  for (const step of [
+    { checks: [] },
+    { checks: [{ label: '跳过', verdict: '通过' }] },
+    { actions: [{ evaluate: '1' }] },
+    { actions: [{ click: '#a', zoom: 5 }] },
+    { checks: [{ selector: '#a', label: '项' }] },
+  ])
+    assert.throws(() => validate({ ...plan, trials: [{ ...plan.trials[0], ...step }] }));
+  assert.throws(() => validate({ ...plan, viewport: { width: 391, height: 844 } }));
+});
 
 const clip = {
   id: 'one',

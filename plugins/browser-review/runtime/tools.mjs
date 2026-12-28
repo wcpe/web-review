@@ -72,13 +72,6 @@ function installed(name) {
       return false;
     }
   };
-  // 开发检出和旧版命令行仍可使用仓库内的依赖。独立插件不从宿主工作目录加载代码。
-  if (typeof BROWSER_REVIEW_PLUGIN === 'undefined') {
-    try {
-      const dir = dirname(load.resolve(name + '/package.json'));
-      if (match(dir)) return dir;
-    } catch {}
-  }
   for (const base of modules()) {
     for (const sub of [
       '',
