@@ -3,7 +3,7 @@
   "interface": { "displayName": "浏览器验收 · 本地" },
   "plugins": [{
     "name": "browser-review",
-    "source": { "source": "local", "path": "./plugins/browser-review" },
+    "source": { "source": "local", "path": "./" },
     "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
     "category": "Developer Tools"
   }]

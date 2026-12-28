@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { demoPlan, record, browserEnv } from '../plugins/browser-review/runtime/capture.mjs';
-import { readPlan, validate, runReview, render } from '../plugins/browser-review/runtime/review.mjs';
-import { browserTools, browserOptions } from '../plugins/browser-review/runtime/tools.mjs';
+import { demoPlan, record, browserEnv } from '../runtime/capture.mjs';
+import { readPlan, validate, runReview, render } from '../runtime/review.mjs';
+import { browserTools, browserOptions } from '../runtime/tools.mjs';
 
 async function workspace(t) {
   const dir = await mkdtemp(join(tmpdir(), 'browser-check-'));
