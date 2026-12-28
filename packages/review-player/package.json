@@ -1,0 +1,9 @@
+{
+  "name": "@browser-review/player",
+  "version": "0.1.0",
+  "description": "从本地 MP4、截图与检查点生成独立回放、内联卡片和 MCP Apps 视图",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": "./index.mjs", "./mcp": "./mcp.mjs" },
+  "dependencies": { "zod": "3.25.76" }
+}

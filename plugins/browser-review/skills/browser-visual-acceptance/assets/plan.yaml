@@ -1,0 +1,30 @@
+title: 发布清单 · 筛选与完成
+summary: 在隔离的本地示例页筛选待办，完成一项，再核对已完成列表。
+url: demo
+driver: playwright
+evidence: both
+ready: '#list'
+trials:
+  - label: 查看待办
+    actions:
+      - click: { role: button, name: 待办 }
+      - waitMs: 800
+    checks:
+      - { label: 显示两项待办, selector: '#count', text: 2 项 }
+      - { label: 隐藏已完成的评审, selector: '#item-design', visible: false }
+  - label: 完成回归测试
+    actions:
+      - click: '#task-regression'
+        zoom: 1.6
+      # 待聚焦镜头恢复全景后同时检查左侧列表与右上角的完成进度。
+      - waitMs: 950
+    checks:
+      - { label: 回归测试移出待办, selector: '#item-regression', visible: false }
+      - { label: 完成进度更新到四分之三, selector: '#progress', text: 75% }
+  - label: 核对已完成列表
+    actions:
+      - click: { role: button, name: 已完成 }
+      - waitMs: 800
+    checks:
+      - { label: 列表包含三项, selector: '#count', text: 3 项 }
+      - { label: 回归测试保持勾选, selector: '#task-regression', checked: true }

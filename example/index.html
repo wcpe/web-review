@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>折页 · 发布清单</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f5f7f8;
+      color: #182c38;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+    }
+    nav,
+    main {
+      width: min(1020px, 92%);
+      margin: auto;
+    }
+    header {
+      background: white;
+      border-bottom: 1px solid #e5eaed;
+    }
+    nav,
+    section,
+    .row,
+    .top,
+    .tabs,
+    .identity {
+      display: flex;
+      align-items: center;
+    }
+    nav {
+      height: 76px;
+      gap: 18px;
+      color: #687681;
+    }
+    .identity {
+      font-size: 22px;
+      letter-spacing: 2px;
+      color: #123e40;
+      gap: 10px;
+      font-weight: 800;
+    }
+    .avatar {
+      margin-left: auto;
+      background: #e1f0ef;
+      color: #14776e;
+      border-radius: 50%;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+    }
+    section {
+      margin: 36px 0 24px;
+      border-radius: 20px;
+      color: #fff;
+      background: linear-gradient(118deg, #123c40, #1d6059);
+      padding: 32px 40px;
+      position: relative;
+      overflow: hidden;
+      justify-content: space-between;
+    }
+    section svg {
+      position: absolute;
+      right: -10px;
+      bottom: 0;
+      height: 100%;
+      opacity: 0.66;
+    }
+    h1 {
+      font-size: 32px;
+      letter-spacing: 1px;
+      margin: 8px 0 0;
+    }
+    small {
+      color: #b0e6d8;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+    .status {
+      position: relative;
+      width: 230px;
+    }
+    #progress {
+      font-size: 26px;
+      font-weight: 650;
+      margin-left: auto;
+    }
+    .track {
+      background: #ffffff32;
+      border-radius: 8px;
+      height: 7px;
+      margin-top: 10px;
+    }
+    #bar {
+      background: #9ae7cb;
+      border-radius: inherit;
+      height: 100%;
+      transition: width 0.32s;
+    }
+    article {
+      background: white;
+      border: 1px solid #e0e6e8;
+      border-radius: 18px;
+      padding: 0 30px;
+      box-shadow: 0 5px 16px #132d3905;
+    }
+    .top {
+      height: 86px;
+    }
+    .tabs {
+      background: #f1f4f5;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 10px;
+    }
+    button {
+      font: inherit;
+      color: #687681;
+      font-weight: 500;
+      padding: 7px 19px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      cursor: pointer;
+    }
+    button[aria-pressed='true'] {
+      background: white;
+      box-shadow: 0 1px 4px #102c4124;
+      color: #136b5d;
+      font-weight: 700;
+    }
+    #count {
+      margin-left: auto;
+      color: #62737f;
+    }
+    .row {
+      gap: 16px;
+      min-height: 78px;
+      border-top: 1px solid #edf0f1;
+    }
+    input {
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      flex: none;
+      border-radius: 50%;
+      border: 2px solid #a5b6c0;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      margin: 0 2px;
+    }
+    input:hover {
+      border-color: #098675;
+    }
+    input:checked {
+      background: #178977;
+      border-color: #178977;
+    }
+    input:checked:after {
+      content: '';
+      width: 10px;
+      height: 5px;
+      border-left: 2px solid white;
+      border-bottom: 2px solid white;
+      transform: translateY(-1px) rotate(-45deg);
+    }
+    label {
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 18px;
+    }
+    input:checked + label {
+      color: #73808a;
+      text-decoration: line-through;
+    }
+    .tag {
+      font-size: 14px;
+      padding: 4px 11px;
+      border-radius: 7px;
+      margin-left: auto;
+      color: #166456;
+      background: #e1f5ef;
+    }
+    .gold {
+      background: #fff0d9;
+      color: #95570e;
+    }
+    .blue {
+      background: #e8eefe;
+      color: #405fad;
+    }
+    .person {
+      width: 62px;
+      text-align: right;
+      color: #647483;
+      font-size: 15px;
+    }
+    @media (max-width: 680px) {
+      section {
+        padding: 20px;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      article {
+        padding: 0 14px;
+      }
+      .status {
+        width: 110px;
+      }
+      .person {
+        display: none;
+      }
+      .row {
+        gap: 8px;
+      }
+      button {
+        padding: 6px 9px;
+      }
+      .tag {
+        white-space: nowrap;
+      }
+      label {
+        font-size: 16px;
+      }
+      nav {
+        font-size: 14px;
+      }
+      .status .rowtitle {
+        display: none;
+      }
+    }
+  </style>
+  <header>
+    <nav>
+      <div class="identity">
+        <svg width="34" height="34" viewBox="0 0 34 34">
+          <path d="M2 8 22 2v22L2 30z" fill="#17a28a" />
+          <path d="M12 5 32 11v21l-20-6z" fill="#174f50" />
+          <path d="m12 5 10-3v6z" fill="#9cdeca" /></svg
+        >折页
+      </div>
+      / <span>产品工作区</span><span class="avatar">林</span>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <svg
+        viewBox="0 0 540 180"
+        preserveAspectRatio="none"
+        fill="none"
+        stroke="#8bc9b044"
+        stroke-width="1.5"
+        id="lines"
+      ></svg>
+      <div style="position: relative">
+        <small>迭代 08　/　产品体验</small>
+        <h1>发布清单</h1>
+      </div>
+      <div class="status">
+        <div class="identity" style="color: white; font-size: 16px">
+          <span class="rowtitle">完成进度</span><span id="progress"></span>
+        </div>
+        <div class="track"><div id="bar"></div></div>
+      </div>
+    </section>
+    <article>
+      <div class="top">
+        <div class="tabs">
+          <button aria-pressed="true">全部</button><button>待办</button><button>已完成</button>
+        </div>
+        <span id="count" aria-live="polite"></span>
+      </div>
+      <div id="list"></div>
+    </article>
+  </main>
+  <script>
+    const items = [
+      ['regression', '运行浏览器回归测试', '测试', '林夏', false, 'blue'],
+      ['notes', '整理版本更新说明', '文档', '陈默', false, 'gold'],
+      ['design', '完成交互方案评审', '设计', '苏青', true, ''],
+      ['release', '确认发布窗口', '项目', '林夏', true, ''],
+    ];
+    const $ = (s) => document.querySelector(s);
+    for (let i = 0; i < 24; i++)
+      $('#lines').innerHTML += '<path d="M ' + i * 14 + ' 200 Q 120 0 310 ' + (205 - i * 9) + ' T 550 -50"/>';
+    let mode = 0;
+    const buttons = document.querySelectorAll('button');
+    function draw() {
+      const shown = items.filter((row) => !mode || row[4] === (mode === 2));
+      const progress = (100 * items.filter((r) => r[4]).length) / items.length + '%';
+      $('#progress').textContent = progress;
+      $('#bar').style.width = progress;
+      $('#count').textContent = shown.length + ' 项';
+      $('#list').replaceChildren();
+      for (const task of shown) {
+        const [id, text, tag, person, done, color] = task;
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.id = 'item-' + id;
+        row.innerHTML =
+          '<input type="checkbox" id="task-' +
+          id +
+          '"><label for="task-' +
+          id +
+          '">' +
+          text +
+          '</label><span class="tag ' +
+          color +
+          '">' +
+          tag +
+          '</span><span class="person">' +
+          person +
+          '</span>';
+        const field = row.firstElementChild;
+        field.checked = done;
+        field.onchange = () => {
+          task[4] = field.checked;
+          draw();
+        };
+        $('#list').append(row);
+      }
+    }
+    buttons.forEach(
+      (button, i) =>
+        (button.onclick = () => {
+          mode = i;
+          buttons.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+          draw();
+        }),
+    );
+    draw();
+  </script>
+</html>
