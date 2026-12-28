@@ -46,13 +46,13 @@ export async function cards(page, view, out, dir) {
       for (const f of t.frames) frames.push({ file: f.file, name: f.file, phase: f.phase, atMs: f.atMs });
     source.trials.push({ label, startMs, endMs, verdict, note, checks, cues, frames });
   }
-  const manifest = { original: view.videoInfo, host: [], inline: [] };
-  await mkdir(dir, { recursive: true, mode: 0o700 });
+  const manifest = { defaultDisplay: 'inline', original: view.videoInfo, inline: [], host: [] };
   const limit = 1_000_000 - Buffer.byteLength(inlinePage(page, fillPage(page, {}))) - 1;
-  for (const kind of ['host', 'inline']) {
+  for (const kind of ['inline', 'host']) {
     const host = kind === 'host',
       list = manifest[kind];
     try {
+      if (host) await mkdir(dir, { recursive: true, mode: 0o700 });
       for await (const { result, startMs, endMs } of cardParts(
         out,
         source,
@@ -82,11 +82,12 @@ export async function cards(page, view, out, dir) {
         list.push(item);
       }
     } catch (err) {
-      if (host) throw err;
+      if (host && !manifest.inline.length) throw err;
       list.length = 0;
-      console.warn('内联预览不完整，请使用完整报告。' + err.message);
+      console.warn((host ? '可选的 MCP 卡片不可用。' : '内联预览不完整，请使用完整报告。') + err.message);
     }
   }
+  if (!manifest.inline.length) manifest.defaultDisplay = 'report';
   await writeFile(join(out, 'cards.json'), JSON.stringify(manifest, null, 2));
   return manifest;
 }

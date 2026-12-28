@@ -41,6 +41,8 @@ test('MCP 只将本轮编号转换为卡片，保留待核对并拒绝覆盖', a
   assert.equal(preview.trials[0].frames.length, 2);
   const card = await call('create_browser_cards', { runId });
   assert(!card.isError, card.content[0].text);
+  assert.equal(card.structuredContent.defaultDisplay, 'inline');
+  assert.equal(card.structuredContent.inline[0].file, 'inline.html');
   assert.match(card.structuredContent.host[0].reviewId, /^[0-9a-f]{64}$/);
   const { reviewId } = card.structuredContent.host[0];
   const tool = (await client.listTools()).tools.find((t) => t.name === 'show_browser_review');
