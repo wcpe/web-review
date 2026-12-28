@@ -47,6 +47,7 @@ test('MCP 只将本轮编号转换为卡片，保留待核对并拒绝覆盖', a
   const uri = tool._meta.ui.resourceUri;
   assert.equal(uri, 'ui://browser-review/card-v1.html');
   const html = (await client.readResource({ uri })).contents[0].text;
+  assert(html.includes(`appInfo: { name: 'Browser Review', version: '${client.getServerVersion().version}' }`));
   const shown = await call(tool.name, { reviewId });
   assert.deepEqual(shown.structuredContent, { reviewId });
   assert.equal(shown._meta.browserReview.trials[0].checks[0].verdict, '待核对');

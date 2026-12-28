@@ -1,11 +1,15 @@
 {
   "name": "browser-review",
-  "version": "0.2.1",
+  "version": "0.3.0",
+  "author": { "name": "wcpe", "url": "https://github.com/wcpe" },
+  "homepage": "https://github.com/wcpe/web-review",
   "description": "用 Playwright 或 Chrome DevTools MCP 在隔离的 Chromium 中验证网页交互并生成可回放的验收卡片。",
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "浏览器可视化验收",
+    "developerName": "wcpe",
+    "websiteURL": "https://github.com/wcpe/web-review",
     "shortDescription": "录制网页操作，按检查点回放并分享验收卡片",
     "category": "Developer Tools",
     "capabilities": ["Interactive", "Read", "Write"],

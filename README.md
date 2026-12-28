@@ -4,22 +4,49 @@
 
 主命令为 `web-review`，兼容原命令 `browser-review`。Codex 插件 ID、技能名、MCP 工具名和已有卡片目录保持不变。
 
-## 本地安装
+## 安装
 
 使用 Node.js 22.12+ 和 npm。视频需要 FFmpeg（libx264 和 AV1 解码）与 ffprobe。仅截图的采集和报告不需要视频工具，超出卡片容量的图片需用 FFmpeg 压缩。
 
-在仓库根目录执行。Linux 需要 Chromium 运行库与中文字体。只用命令行时可跳过最后两条安装插件的命令。
+先安装命令和浏览器。Linux 需要 Chromium 运行库与中文字体。已有本地仓库时从仓库根目录的 `npm ci` 开始执行。
 
 ```sh
+git clone https://github.com/wcpe/web-review.git
+cd web-review
 npm ci
 npx playwright install chromium --only-shell
 npm install --global . --ignore-scripts
 web-review --version
+```
+
+全局命令链接到这个目录，请保留源码和依赖。只用命令行时可直接[验证](#验证)。使用插件时，确认宿主的 PATH 能找到 `web-review`，然后选择下面的一种安装方式。市场分发技能和 MCP 配置，浏览器与命令仍在本机运行。
+
+### Codex
+
+```sh
+codex plugin marketplace add https://github.com/wcpe/plugin-marketplaces.git
+codex plugin add browser-review@wcpe
+```
+
+已有 WCPE 市场时，先用 `codex plugin marketplace upgrade wcpe` 刷新 Git 索引。新会话中使用 `$browser-visual-acceptance`。
+
+### Claude Code
+
+在 Claude Code 中执行以下命令。已添加市场时用 `/plugin marketplace update wcpe` 刷新索引。
+
+```text
+/plugin marketplace add https://github.com/wcpe/plugin-marketplaces.git
+/plugin install browser-review@wcpe
+```
+
+### Codex 本地开发
+
+也可直接从当前仓库安装插件。每个宿主只启用一个来源，避免重复注册同名工具。
+
+```sh
 codex plugin marketplace add "$PWD"
 codex plugin add browser-review@browser-review-local
 ```
-
-确保 Codex 的 PATH 包含 `web-review`，在新会话中使用 `$browser-visual-acceptance`。npm 的本地全局链接和本地市场都引用本目录。插件更新后可再次执行最后一条命令刷新副本。
 
 ## 验证
 
