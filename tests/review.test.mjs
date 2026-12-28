@@ -4,11 +4,10 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { demoPlan } from '../plugins/browser-review/runtime/capture.mjs';
-import { readPlan, validate } from '../plugins/browser-review/runtime/review.mjs';
-
-import { renderReview, timeline } from '../plugins/browser-review/runtime/player.mjs';
-import { sliceTimeline } from '../plugins/browser-review/runtime/media.mjs';
+import { demoPlan } from '../runtime/capture.mjs';
+import { readPlan, validate } from '../runtime/review.mjs';
+import { renderReview, timeline } from '../runtime/player.mjs';
+import { sliceTimeline } from '../runtime/media.mjs';
 
 test('YAML 和 JSON 计划使用同一套校验规则', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'plan-'));

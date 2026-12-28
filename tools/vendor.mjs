@@ -5,7 +5,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
-const out = join(root, '../plugins/browser-review/runtime');
+const out = join(root, '../runtime');
 const read = (path) => readFileSync(join(root, path), 'utf8');
 const check = process.argv.includes('--check');
 const built = await build({

@@ -5,16 +5,27 @@ import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { Client, StdioClientTransport } from '../plugins/browser-review/runtime/vendor.mjs';
-import { browserEnv } from '../plugins/browser-review/runtime/capture.mjs';
-import { browserTools, browserOptions } from '../plugins/browser-review/runtime/tools.mjs';
-import pluginInfo from '../plugins/browser-review/.codex-plugin/plugin.json' with { type: 'json' };
-import claude from '../plugins/browser-review/.claude-plugin/plugin.json' with { type: 'json' };
-import mcp from '../plugins/browser-review/.mcp.json' with { type: 'json' };
-import codex from '../plugins/browser-review/.codex-mcp.json' with { type: 'json' };
-import lock from '../plugins/browser-review/runtime/tools-lock.json' with { type: 'json' };
+import { Client, StdioClientTransport } from '../runtime/vendor.mjs';
+import { browserEnv } from '../runtime/capture.mjs';
+import { browserTools, browserOptions } from '../runtime/tools.mjs';
+import pluginInfo from '../.codex-plugin/plugin.json' with { type: 'json' };
+import claude from '../.claude-plugin/plugin.json' with { type: 'json' };
+import mcp from '../.mcp.json' with { type: 'json' };
+import codex from '../.codex-mcp.json' with { type: 'json' };
+import lock from '../runtime/tools-lock.json' with { type: 'json' };
+import marketplace from '../.agents/plugins/marketplace.json' with { type: 'json' };
 
-test('两个宿主都直接启动插件，安装目录和仓库根不含命令行或 npm 包', () => {
+const pluginRoot = fileURLToPath(new URL('../', import.meta.url));
+
+test('本地市场以仓库根为插件入口，技能和图标均能直接解析', () => {
+  const entry = marketplace.plugins.find((p) => p.name === pluginInfo.name);
+  assert.deepEqual(entry.source, { source: 'local', path: './' });
+  assert(existsSync(join(pluginRoot, pluginInfo.skills, 'browser-visual-acceptance/SKILL.md')));
+  assert(existsSync(join(pluginRoot, pluginInfo.interface.logo)));
+  assert(existsSync(join(pluginRoot, pluginInfo.interface.composerIcon)));
+});
+
+test('两个宿主都从仓库根启动同一插件，无独立命令行或 npm 工作区', () => {
   assert.equal(claude.name, pluginInfo.name);
   assert.equal(claude.version, pluginInfo.version);
   assert.equal(pluginInfo.mcpServers, './.codex-mcp.json');
@@ -29,11 +40,12 @@ test('两个宿主都直接启动插件，安装目录和仓库根不含命令�
   });
   for (const file of [
     'package.json',
-    'plugins/browser-review/package.json',
+    'package-lock.json',
+    'plugins/browser-review',
     'src/cli.mjs',
     'packages/review-player',
   ]) {
-    assert(!existsSync(new URL('../' + file, import.meta.url)));
+    assert(!existsSync(join(pluginRoot, file)), file);
   }
 });
 
@@ -48,16 +60,26 @@ test('自动准备的工具限定版本、来源和完整性摘要', () => {
   }
 });
 
-test('只复制市场子目录，无 CLI 启动，离线复用 npx 中的两个驱动并生成卡片', async (t) => {
+test('仅用插件运行文件在独立目录启动，离线复用 npx 中的两个驱动并生成卡片', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'browser-review-installed-'));
   const plugin = join(root, 'plugin with spaces');
-  const source = fileURLToPath(new URL('../plugins/browser-review/', import.meta.url));
   const client = new Client({ name: 'plugin-test', version: '1' });
   t.after(async () => {
     await client.close();
     await rm(root, { recursive: true, force: true });
   });
-  await cp(source, plugin, { recursive: true });
+  // 只复制插件必需的文件，排除本地依赖、验收数据和开发工具。
+  for (const item of [
+    '.codex-plugin',
+    '.claude-plugin',
+    '.codex-mcp.json',
+    '.mcp.json',
+    'assets',
+    'runtime',
+    'skills',
+  ]) {
+    await cp(join(pluginRoot, item), join(plugin, item), { recursive: true });
+  }
   const config = JSON.parse(await readFile(join(plugin, '.codex-mcp.json'))).mcpServers['browser-review'];
   const cache = join(root, 'npm');
   const { chromium, core, binary } = await browserTools(true);
@@ -137,7 +159,6 @@ test('只复制市场子目录，无 CLI 启动，离线复用 npx 中的两个�
 
 test('从 Claude 配置启动同一个 MCP 服务，无需浏览器就能校验和回看', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'browser-review-claude-'));
-  const plugin = fileURLToPath(new URL('../plugins/browser-review/', import.meta.url));
   const config = mcp.mcpServers[pluginInfo.name];
   const client = new Client({ name: 'claude-plugin-test', version: '1' });
   t.after(async () => {
@@ -147,7 +168,7 @@ test('从 Claude 配置启动同一个 MCP 服务，无需浏览器就能校验�
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
-      args: config.args.map((a) => a.replace('${CLAUDE_PLUGIN_ROOT}', plugin)),
+      args: config.args.map((a) => a.replace('${CLAUDE_PLUGIN_ROOT}', pluginRoot)),
       cwd: root,
       env: { HOME: root, USERPROFILE: root, PATH: '', NODE_PATH: '', WEB_REVIEW_OFFLINE: '1' },
     }),
@@ -191,7 +212,7 @@ test('MCP 只将本轮编号转换为卡片，保留待核对并拒绝覆盖', a
     WEB_REVIEW_OFFLINE: '1',
     PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH ?? chromeDir,
   };
-  const server = fileURLToPath(new URL('../plugins/browser-review/runtime/server.mjs', import.meta.url));
+  const server = fileURLToPath(new URL('../runtime/server.mjs', import.meta.url));
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [server], env }));
   const call = (name, args) => client.callTool({ name, arguments: args });
   const run = await call('run_browser_review', {
