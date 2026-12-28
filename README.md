@@ -28,7 +28,7 @@ codex plugin add browser-review@wcpe
 
 在新会话里试一句“用 Playwright 跑一次内置网页验收示例，展示录屏、截图和可交互卡片”。示例只在本机临时端口提供，包含 3 个步骤、6 个检查点。指定 Chrome DevTools MCP 即可切换驱动。
 
-也可直接向 `run_browser_review` 传入[验收计划](plugins/browser-review/skills/browser-visual-acceptance/references/plan.md)对象。先核对预览和敏感信息，再用 `create_browser_cards` 生成卡片。支持内联播放和通过 `show_browser_review` 展示宿主卡片。具体字段见 [YAML 示例](plugins/browser-review/skills/browser-visual-acceptance/assets/plan.yaml)。
+也可直接向 `run_browser_review` 传入[验收计划](plugins/browser-review/skills/browser-visual-acceptance/references/plan.md)对象。先核对预览和敏感信息，再用 `create_browser_cards` 生成卡片。默认按 `inline[].file` 的顺序内联展示全部片段。仅当用户明确要求 MCP 卡片或宿主弹窗时才调用 `show_browser_review`。具体字段见 [YAML 示例](plugins/browser-review/skills/browser-visual-acceptance/assets/plan.yaml)。
 
 ## 浏览器和依赖复用
 
@@ -82,4 +82,4 @@ const result = await renderReview({
 })
 ```
 
-`index.html` 提供完整回放和过程截图。交付时额外生成 `card.html`、内联片段以及 `cards.json` 分段清单。默认按原画质打包，超限时以清单的 preview 标记为准。独立页面支持播放、分段定位、聚焦、步骤提示和视频下载。MCP 适配器从 `@browser-review/player/mcp` 导出 `registerReviewTools(server, cardDir)`，只按内容摘要读取已交付的卡片。插件 CLI 默认使用 `~/.local/share/browser-review/cards/`。点击封面时优先请求宿主模态框，无法打开时可直接在卡片内展开。
+`index.html` 提供完整回放和过程截图。交付时额外生成 `card.html`、内联片段以及 `cards.json` 分段清单。默认按原画质打包，超限时以清单的 preview 标记为准。独立页面支持播放、分段定位、聚焦、步骤提示和视频下载。MCP 适配器从 `@browser-review/player/mcp` 导出 `registerReviewTools(server, cardDir)`，只按内容摘要读取已交付的卡片。插件 CLI 默认使用 `~/.local/share/browser-review/cards/`。`cards.json` 的 `defaultDisplay` 默认为 `inline`。内联片段不完整时标为 `report`，提供完整报告和原始证据。

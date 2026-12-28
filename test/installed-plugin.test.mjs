@@ -81,6 +81,7 @@ test('只复制市场子目录，无 CLI 启动，离线复用 npx 中的两个�
     assert.equal(evidence.metadata.tools.includes('click_at'), driver === 'devtools');
     const cards = await call('create_browser_cards', { runId });
     assert(!cards.isError, cards.content[0].text);
+    assert.equal(cards.structuredContent.defaultDisplay, 'inline');
     assert.equal(cards.structuredContent.inline.length, 1);
     const shown = await call('show_browser_review', { reviewId: cards.structuredContent.host[0].reviewId });
     assert.equal(shown._meta.browserReview.trials[0].frames.length, 2);

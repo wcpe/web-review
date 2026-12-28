@@ -29,8 +29,9 @@ export function registerReviewTools(server, cardDir) {
   server.registerTool(
     'show_browser_review',
     {
-      title: '展示浏览器验收卡片',
-      description: '仅展示已复核的浏览器验收卡片。传入 create_browser_cards 返回的单个 reviewId。',
+      title: '在 MCP 宿主中展示浏览器验收卡片',
+      description:
+        '仅当用户明确要求 MCP 卡片或宿主弹窗时，传入已复核的单个 host[].reviewId。默认按 inline[].file 在对话内嵌入回放，无需调用本工具。',
       inputSchema: { reviewId: z.string().regex(/^[0-9a-f]{64}$/) },
       annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
       _meta: {

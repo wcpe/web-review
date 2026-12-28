@@ -1,6 +1,6 @@
 ---
 name: browser-visual-acceptance
-description: 使用 Playwright 或 Chrome DevTools MCP 验收网页交互，自动录屏、截图并展示带步骤和检查结果的回放卡片。也可复核已有的网页验收结果。用于网页可视化验收和浏览器回归测试。
+description: 使用 Playwright 或 Chrome DevTools MCP 验收网页交互，自动录屏、截图并在对话中内联展示带步骤和检查结果的回放卡片。也可复核已有的网页验收结果。用于网页可视化验收和浏览器回归测试。
 ---
 
 # 浏览器可视化验收
@@ -10,6 +10,6 @@ description: 使用 Playwright 或 Chrome DevTools MCP 验收网页交互，自�
 1. 根据获授权的地址、动作和独立验收标准编排[计划](references/plan.md)。优先用唯一的控件和可验证的结果。纯视觉判断保留待核对。避开口令和个人信息，不执行未获授权的写入、发送和购买。没有真实地址且只想看示例时使用[本地示例](assets/plan.yaml)。
 2. 调用 `run_browser_review({plan})`，将 YAML 或 JSON 计划解析为对象。默认录屏加截图，可选其一。视频、点击、聚焦和转码交给插件。首次使用可能要准备驱动、浏览器或媒体工具。超时先核对本轮状态和已保存的素材，避免重复操作。
 3. 查看 `report`、截图和关键帧，核对点击位置、说明与结果。区分页面状态和后台持久化。未执行、失败或待核对项保持原结论。发现敏感信息时暂停展示。
-4. 复核后用 `create_browser_cards({runId})` 生成卡片。按[交付说明](references/delivery.md)将内联回放按顺序展示，附完整报告、视频和截图。明确要求宿主卡片时调用 `show_browser_review({reviewId})`。仅要求保存时不展示。
+4. **默认内联展示**。复核后用 `create_browser_cards({runId})` 生成卡片。按[交付说明](references/delivery.md)用 `$visualize` 将 `inline[].file` 按顺序原样嵌入最终回复，附完整报告、视频和截图入口。仅当用户明确要求 MCP 卡片或宿主弹窗时才调用 `show_browser_review`。仅要求保存时不展示。
 
 如果缺少工具，检查插件是否已加载以及宿主能否运行 Node.js 22.12+。已有预览或交付物时优先复用。不要自行编写录屏、拼帧和转码脚本。

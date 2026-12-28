@@ -47,7 +47,7 @@ export async function serve() {
     {
       title: '生成已复核的浏览器验收卡片',
       description:
-        '复核预览与隐私后，传入 run_browser_review 的 runId。默认按顺序展示 inline[].file。用户指定宿主卡片时，按 host[].reviewId 调用 show_browser_review。',
+        '复核预览与隐私后，传入 run_browser_review 的 runId。默认将 report 同目录的 inline[].file 按顺序内联到对话中。仅当用户明确要求 MCP 卡片或宿主弹窗时调用 show_browser_review。',
       inputSchema: { runId: z.string().uuid() },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },

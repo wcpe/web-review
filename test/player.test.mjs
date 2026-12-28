@@ -51,6 +51,7 @@ test('独立渲染仅包含已复核的素材和文案，标题按纯文本呈�
   await writeFile(join(dir, 'review.json'), JSON.stringify(input));
   const opts = { dir, out: join(dir, 'view'), cardDir: join(dir, 'cards'), evidence: 'screenshots' };
   const output = await renderReview(opts);
+  assert.equal(output.defaultDisplay, 'inline');
   for (const file of ['index.html', output.host[0].file, output.inline[0].file]) {
     const html = await readFile(join(opts.out, file), 'utf8');
     assert(!html.includes(input.title));
@@ -58,6 +59,14 @@ test('独立渲染仅包含已复核的素材和文案，标题按纯文本呈�
     assert(html.includes(png));
   }
   await assert.rejects(renderReview(opts), { code: 'EEXIST' });
+  const isolated = join(dir, 'isolated');
+  const fallback = await renderReview({ ...opts, out: isolated, cardDir: join(dir, 'raw.png') });
+  assert.equal(fallback.defaultDisplay, 'inline');
+  assert.deepEqual(fallback.host, []);
+  assert.equal(
+    await readFile(join(isolated, fallback.inline[0].file), 'utf8'),
+    await readFile(join(opts.out, output.inline[0].file), 'utf8'),
+  );
   input.trials[0].screenshots = ['../outside.png'];
   await writeFile(join(dir, 'review.json'), JSON.stringify(input));
   await assert.rejects(renderReview({ ...opts, out: join(dir, 'bad') }), /相对路径/);

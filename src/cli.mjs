@@ -29,7 +29,7 @@ async function main() {
   web-review check PLAN                检查 YAML 或 JSON 计划和本机依赖
   web-review run PLAN --out DIR        在隔离浏览器中执行计划
   web-review preview DIR [--out NEW]   离线重建报告
-  web-review cards DIR [--out NEW]     将已复核的记录生成回放卡片
+  web-review cards DIR [--out NEW]     生成回放卡片，默认按 inline[].file 顺序嵌入对话
   web-review mcp                        启动 MCP 服务
 
 采集选项  --driver playwright|devtools    --evidence both|screenshots|video

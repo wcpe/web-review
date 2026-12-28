@@ -1,4 +1,4 @@
 interface:
   display_name: "浏览器可视化验收"
   short_description: "使用 Chrome DevTools MCP 或 Playwright 实测网页并交付可交互验收卡片"
-  default_prompt: "用 $browser-visual-acceptance 实测页面关键流程，录屏、截图并展示验收卡片。"
+  default_prompt: "用 $browser-visual-acceptance 实测页面关键流程，录屏、截图并在对话中内联展示验收卡片。"
