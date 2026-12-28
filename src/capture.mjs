@@ -14,7 +14,10 @@ export const demoPlan = new URL(
 );
 
 async function demo(run) {
-  const body = await readFile(new URL('../example/index.html', import.meta.url));
+  const body =
+    typeof BROWSER_REVIEW_EXAMPLE === 'undefined'
+      ? await readFile(new URL('../example/index.html', import.meta.url))
+      : BROWSER_REVIEW_EXAMPLE;
   const server = createServer((req, res) => {
     res.writeHead(req.url === '/' ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(req.url === '/' ? body : '');

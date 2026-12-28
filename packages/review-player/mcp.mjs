@@ -9,7 +9,10 @@ const views = { card: 'ui://browser-review/card-v1.html', modal: 'ui://browser-r
 export function registerReviewTools(server, cardDir) {
   for (const [name, uri] of Object.entries(views)) {
     server.registerResource('browser-review-' + name, uri, { mimeType }, async () => {
-      const html = await readFile(new URL('./review.html', import.meta.url), 'utf8');
+      const html =
+        typeof BROWSER_REVIEW_TEMPLATE === 'undefined'
+          ? await readFile(new URL('./review.html', import.meta.url), 'utf8')
+          : BROWSER_REVIEW_TEMPLATE;
       const text = html.replace('<body>', '<body data-host="' + name + '" data-modal="' + views.modal + '">');
       return {
         contents: [
@@ -27,8 +30,7 @@ export function registerReviewTools(server, cardDir) {
     'show_browser_review',
     {
       title: '展示浏览器验收卡片',
-      description:
-        '仅展示已复核的浏览器验收卡片。传入 create_browser_cards 或 browser-review cards 返回的单个 reviewId。',
+      description: '仅展示已复核的浏览器验收卡片。传入 create_browser_cards 返回的单个 reviewId。',
       inputSchema: { reviewId: z.string().regex(/^[0-9a-f]{64}$/) },
       annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
       _meta: {

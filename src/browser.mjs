@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { browserOptions, browserTools } from './runtime.mjs';
 import pkgInfo from '../package.json' with { type: 'json' };
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -6,10 +6,7 @@ import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const require = createRequire(import.meta.url);
 export const dataDir = join(homedir(), '.local', 'share', 'browser-review');
 
 export function browserEnv() {
@@ -27,12 +24,15 @@ export function locate(page, target) {
 
 // 不接受外部 CDP 地址。只在 DevTools 驱动下为本轮独立资料目录分配回环端口。
 export async function withBrowser(plan, url, run) {
-  const profile = await mkdtemp(join(tmpdir(), 'browser-review-'));
   const dev = plan.driver === 'devtools';
+  const tools = await browserTools(dev);
+  const options = await browserOptions(tools);
+  const profile = await mkdtemp(join(tmpdir(), 'browser-review-'));
   let context, client;
   const calls = [];
   try {
-    context = await chromium.launchPersistentContext(profile, {
+    context = await tools.chromium.launchPersistentContext(profile, {
+      ...options,
       env: browserEnv(),
       headless: true,
       viewport: plan.viewport,
@@ -62,14 +62,12 @@ export async function withBrowser(plan, url, run) {
     if (dev) {
       const port = Number((await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]);
       if (!port) throw Error('浏览器没有分配调试端口');
-      const pkg = require.resolve('chrome-devtools-mcp/package.json');
-      const binary = fileURLToPath(new URL(require(pkg).bin['chrome-devtools-mcp'], pathToFileURL(pkg)));
       client = new Client({ name: pkgInfo.name, version: pkgInfo.version });
       const transport = new StdioClientTransport({
         command: process.execPath,
         stderr: 'pipe',
         args: [
-          binary,
+          tools.binary,
           '--browser-url=http://127.0.0.1:' + port,
           '--no-usage-statistics',
           '--no-performance-crux',

@@ -1,7 +1,7 @@
 {
   "name": "browser-review",
-  "version": "0.3.0",
-  "description": "通过 web-review、Playwright 和 Chrome DevTools MCP 录制网页操作，复核截图、检查点和回放卡片。需要预先安装 web-review 命令。",
+  "version": "0.4.0",
+  "description": "通过 web-review、Playwright 和 Chrome DevTools MCP 录制网页操作，复核截图、检查点和回放卡片。内置 MCP 服务，无需安装额外命令。",
   "author": { "name": "wcpe", "url": "https://github.com/wcpe" },
   "homepage": "https://github.com/wcpe/web-review",
   "repository": "https://github.com/wcpe/web-review",

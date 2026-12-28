@@ -4,6 +4,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { ensureMedia, SetupError } from './runtime.mjs';
 import { record } from './capture.mjs';
 
 export const cardDir = join(dataDir, 'cards');
@@ -14,19 +15,21 @@ export async function preflight(plan) {
     try {
       return (await exec(command, args, { timeout: 10000 })).stdout;
     } catch {
-      throw Error('无法启动 ' + command + '，请检查本地安装');
+      throw new SetupError('无法启动 ' + command + '，请检查本机媒体工具。未访问目标页面。');
     }
   };
   if (plan.evidence !== 'screenshots') {
+    await ensureMedia();
     const [encoders] = await Promise.all([
       get('ffmpeg', ['-hide_banner', '-encoders']),
       get('ffprobe', ['-version']),
     ]);
-    if (!encoders.includes('libx264 ')) throw Error('本机 FFmpeg 缺少 libx264 编码器');
+    if (!encoders.includes('libx264 ')) throw new SetupError('本机 FFmpeg 缺少 libx264 编码器，未访问目标页面。');
   }
 }
 export async function render(dir, card = false, dest) {
   const { evidence } = JSON.parse(await readFile(join(dir, 'settings.json'), 'utf8'));
+  if (evidence !== 'screenshots') await ensureMedia();
   const out = dest ?? join(dir, card ? 'delivery' : 'preview');
   return renderReview({ dir, out, evidence, cardDir: card ? cardDir : undefined });
 }

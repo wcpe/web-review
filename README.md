@@ -1,25 +1,10 @@
 # Web Review · 网页可视化验收
 
-`web-review` 使用 Playwright 或 Chrome DevTools MCP 执行网页验收计划，自动录屏、截图并记录检查点。先在本地复核素材，再生成可交互的回放卡片。两种驱动都会新建隔离的 Chromium 配置并在结束时清理。
-
-主命令为 `web-review`，兼容原命令 `browser-review`。Codex 插件 ID、技能名、MCP 工具名和已有卡片目录保持不变。
+安装 `browser-review@wcpe` 后，直接让助手通过 Playwright 或 Chrome DevTools MCP 操作网页，录屏、截图并核对检查点。播放器支持步骤跳转、鼠标提示、缩放聚焦、原片和带效果视频下载。
 
 ## 安装
 
-使用 Node.js 22.12+ 和 npm。视频需要 FFmpeg（libx264 和 AV1 解码）与 ffprobe。仅截图的采集和报告不需要视频工具，超出卡片容量的图片需用 FFmpeg 压缩。
-
-先安装命令和浏览器。Linux 需要 Chromium 运行库与中文字体。已有本地仓库时从仓库根目录的 `npm ci` 开始执行。
-
-```sh
-git clone https://github.com/wcpe/web-review.git
-cd web-review
-npm ci
-npx playwright install chromium --only-shell
-npm install --global . --ignore-scripts
-web-review --version
-```
-
-全局命令链接到这个目录，请保留源码和依赖。只用命令行时可直接[验证](#验证)。使用插件时，确认宿主的 PATH 能找到 `web-review`，然后选择下面的一种安装方式。市场分发技能和 MCP 配置，浏览器与命令仍在本机运行。
+0.4.0 起，插件内置 MCP 服务、播放器和本地演示页。无需克隆源码或全局安装 `web-review`。宿主需要能运行 Node.js 22.12+。工具齐全时可以离线工作，缺少工具时首次采集会用到 npm 和网络。
 
 ### Codex
 
@@ -28,37 +13,30 @@ codex plugin marketplace add https://github.com/wcpe/plugin-marketplaces.git
 codex plugin add browser-review@wcpe
 ```
 
-已有 WCPE 市场时，先用 `codex plugin marketplace upgrade wcpe` 刷新 Git 索引。新会话中使用 `$browser-visual-acceptance`。
+已添加市场时用 `codex plugin marketplace upgrade wcpe` 刷新索引，再安装或更新插件。只启用一个安装来源，避免本地版和市场版重复注册工具。
 
 ### Claude Code
-
-在 Claude Code 中执行以下命令。已添加市场时用 `/plugin marketplace update wcpe` 刷新索引。
 
 ```text
 /plugin marketplace add https://github.com/wcpe/plugin-marketplaces.git
 /plugin install browser-review@wcpe
 ```
 
-### Codex 本地开发
+已添加市场时用 `/plugin marketplace update wcpe` 刷新索引。
 
-也可直接从当前仓库安装插件。每个宿主只启用一个来源，避免重复注册同名工具。
+## 第一次使用
 
-```sh
-codex plugin marketplace add "$PWD"
-codex plugin add browser-review@browser-review-local
-```
+在新会话里试一句“用 Playwright 跑一次内置网页验收示例，展示录屏、截图和可交互卡片”。示例只在本机临时端口提供，包含 3 个步骤、6 个检查点。指定 Chrome DevTools MCP 即可切换驱动。
 
-## 验证
+也可直接向 `run_browser_review` 传入[验收计划](plugins/browser-review/skills/browser-visual-acceptance/references/plan.md)对象。先核对预览和敏感信息，再用 `create_browser_cards` 生成卡片。支持内联播放和通过 `show_browser_review` 展示宿主卡片。具体字段见 [YAML 示例](plugins/browser-review/skills/browser-visual-acceptance/assets/plan.yaml)。
 
-```sh
-npm test
-web-review --help
-web-review demo --driver devtools --out artifacts/first
-# 复核 artifacts/first/preview/index.html 后再生成卡片
-web-review cards artifacts/first
-```
+## 浏览器和依赖复用
 
-切换驱动用 `--driver playwright`。演示页只在本地临时端口提供。自己的项目参见[计划与断言](plugins/browser-review/skills/browser-visual-acceptance/references/plan.md)和[示例](plugins/browser-review/skills/browser-visual-acceptance/assets/plan.yaml)。MCP 按顺序使用 `run_browser_review`、`create_browser_cards` 和 `show_browser_review`，产物保存在用户目录下的 `.local/share/browser-review/runs/`。CLI 指定独立输出目录，退出码 2 表示存在失败检查。
+- MCP 服务随插件启动，列出工具、回看已生成卡片都无需下载。录制时优先查找本机兼容的 Playwright Core 和 Chrome DevTools MCP，支持全局安装、PATH、NODE_PATH 和 npm 的 npx 缓存。版本要求见[工具锁文件](src/tools-lock.json)。
+- Playwright 负责启动独立浏览器、截图与原生录屏。DevTools 模式复用本机的官方 MCP 程序，为本轮页面启动独立连接。不会借用其他会话的进程、登录状态或个人标签页。
+- 优先使用已有 Playwright Chromium、Chrome 或 Chromium 以及 PATH 中的 FFmpeg 和 ffprobe。缺少时只为当前操作准备必要组件。截图模式无需视频编码器，超出卡片容量的图片需要 FFmpeg 压缩。
+- 缺失的工具通过锁定版本和完整性摘要缓存到用户缓存目录下的 `browser-review/`。插件禁用 npm 安装脚本。Chromium 由 Playwright 的安装器按需准备，使用其浏览器缓存。不会在被测仓库写入依赖，也不需要全局 npm 安装。
+- 设置 `WEB_REVIEW_OFFLINE=1` 禁止自动准备缺失组件。离线开关只限制依赖下载，真实网页访问仍按计划执行。Linux 需有 Chromium 所需的系统运行库和字体。无法准备必要依赖时会在访问目标前停止。
 
 ## 隐私和交付
 
@@ -67,6 +45,22 @@ web-review cards artifacts/first
 - 把本机计划和验收产物放在已忽略的 `.local/` 或 `artifacts/` 中，避免将账号、密钥和真实环境地址写进示例。
 - 交付前检查视频、截图、步骤文字和标题。报告和卡片可能内嵌完整媒体，即使只分享一个 HTML 文件也会包含画面。
 - 回放在本地生成。调用展示工具会把已选卡片的内容交给当前宿主。
+
+
+## 开发与兼容命令
+
+开发者可在仓库中执行以下命令。构建产物随插件分发，市场安装不会触发构建。
+
+```sh
+npm ci
+npm run build:plugin
+npm run check:plugin
+npm test
+codex plugin marketplace add "$PWD"
+codex plugin add browser-review@browser-review-local
+```
+
+旧的 `web-review` 和 `browser-review` 命令仍可选用。本地源码也支持 `node src/cli.mjs --help`。调整脚本、播放器或依赖后重新构建，提交更新的 `runtime/server.mjs` 和第三方版权声明。
 
 ## 独立回放
 

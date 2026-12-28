@@ -116,7 +116,10 @@ async function extract(video, dest, atMs) {
 export async function renderReview({ dir, out, cardDir, evidence }) {
   const root = await realpath(dir);
   const report = timeline(JSON.parse(await readFile(await localFile(root, 'review.json'), 'utf8')));
-  const page = await readFile(new URL('./review.html', import.meta.url), 'utf8');
+  const page =
+    typeof BROWSER_REVIEW_TEMPLATE === 'undefined'
+      ? await readFile(new URL('./review.html', import.meta.url), 'utf8')
+      : BROWSER_REVIEW_TEMPLATE;
   const files = [];
   const video = report.video ? await localFile(root, report.video) : null;
   if (!['both', 'video', 'screenshots'].includes(evidence) || (!video && evidence !== 'screenshots'))

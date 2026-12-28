@@ -1,6 +1,5 @@
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
-import { parseDocument } from 'yaml';
 import { z } from 'zod';
 
 const label = z.string().trim().min(1).max(180);
@@ -79,6 +78,8 @@ export async function readPlan(file, overrides) {
   try {
     if (ext === '.json') plan = JSON.parse(raw);
     else {
+      // 插件接收结构化计划，仅兼容命令读取本地 YAML 文件时需要解析器。
+      const { parseDocument } = await import('yaml');
       const doc = parseDocument(raw, { schema: 'core', resolveKnownTags: false, prettyErrors: false });
       if (doc.errors.length || doc.warnings.length) throw Error();
       plan = doc.toJS({ maxAliasCount: 0 });

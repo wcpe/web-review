@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "browser-review": { "command": "node", "args": ["./runtime/server.mjs"], "cwd": "." }
+  }
+}
