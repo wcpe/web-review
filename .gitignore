@@ -45,4 +45,3 @@ delivery/
 card*.html
 inline*.html
 index.html
-!example/index.html

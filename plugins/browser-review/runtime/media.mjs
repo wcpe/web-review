@@ -14,7 +14,7 @@ export async function reportMedia(dir, files) {
   for (const file of files) {
     remaining -= (await stat(join(dir, file))).size;
     if (remaining < 0) {
-      console.warn('媒体超过 64 MiB，请保持报告目录完整，或使用 cards 生成回放预览。');
+      console.warn('媒体超过 64 MiB，请保持报告目录完整，或使用 create_browser_cards 生成回放预览。');
       return;
     }
   }
