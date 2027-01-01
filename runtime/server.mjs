@@ -51,7 +51,7 @@ async function serve() {
     {
       title: '生成已复核的浏览器验收卡片',
       description:
-        '复核预览与隐私后，传入 run_browser_review 的 runId。默认将 report 同目录的 inline[].file 按顺序内联到对话中。仅当用户明确要求 MCP 卡片或宿主弹窗时调用 show_browser_review。',
+        '复核预览与隐私后传入 runId。仅在 defaultDisplay 为 inline 时按顺序展示可播放的 inline 视频。纯截图或视频不可用时只提供完整报告和证据链接，禁止展示截图卡片。',
       inputSchema: { runId: z.string().uuid() },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
@@ -93,7 +93,7 @@ function registerReviewTools(server, cardDir) {
     {
       title: '在 MCP 宿主中展示浏览器验收卡片',
       description:
-        '仅当用户明确要求 MCP 卡片或宿主弹窗时，传入已复核的单个 host[].reviewId。默认按 inline[].file 在对话内嵌入回放，无需调用本工具。',
+        '仅当用户明确要求 MCP 视频卡片或宿主弹窗时，传入已复核的视频 host[].reviewId。旧截图卡片不再展示，请查看完整报告。',
       inputSchema: { reviewId: z.string().regex(/^[0-9a-f]{64}$/) },
       annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false },
       _meta: {
@@ -109,10 +109,20 @@ function registerReviewTools(server, cardDir) {
         if (!info.isFile() || info.size > 12 * 1024 * 1024 || (await realpath(path)) !== path) throw Error();
         const buf = await readFile(path);
         if (createHash('sha256').update(buf).digest('hex') !== reviewId) throw Error();
+        const review = JSON.parse(buf.toString('utf8'));
+        if (
+          typeof review.video !== 'string' ||
+          !/^data:video\/mp4;base64,.+/.test(review.video) ||
+          review.media ||
+          !Array.isArray(review.trials) ||
+          !review.trials.length ||
+          !review.trials.every((t) => Array.isArray(t.frames) && !t.frames.length)
+        )
+          return error('仅支持视频卡片，请查看完整报告和原始证据。');
         return {
           content: [{ type: 'text', text: '已加载浏览器验收卡片。宿主未展示时可使用清单中的内联回放。' }],
           structuredContent: { reviewId },
-          _meta: { browserReview: JSON.parse(buf.toString('utf8')) },
+          _meta: { browserReview: review },
         };
       } catch {
         return { isError: true, content: [{ type: 'text', text: '卡片不存在或已变化，请重新核对交付记录。' }] };

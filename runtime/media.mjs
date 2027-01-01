@@ -14,7 +14,7 @@ export async function reportMedia(dir, files) {
   for (const file of files) {
     remaining -= (await stat(join(dir, file))).size;
     if (remaining < 0) {
-      console.warn('媒体超过 64 MiB，请保持报告目录完整，或使用 create_browser_cards 生成回放预览。');
+      console.warn('媒体超过 64 MiB，请保持报告目录完整。');
       return;
     }
   }
@@ -155,6 +155,7 @@ export function sliceTimeline(source, from, to) {
 }
 
 export async function* cardParts(dir, source, limit, media, original, from = 0, to = source.durationMs) {
+  if (!source.video) return;
   const whole = from === 0 && to === source.durationMs;
   const view = whole ? source : sliceTimeline(source, from, to);
   if (!whole) view.title += ' · ' + (from / 1000).toFixed(2) + '–' + (to / 1000).toFixed(2) + ' s';
@@ -187,60 +188,16 @@ async function fitCard(dir, source, limit, media, original, startMs, whole) {
     (limit - Buffer.byteLength(JSON.stringify(result).replaceAll('<', '\\u003c')) - 512) * 0.75,
   );
   if (budget <= 0) return;
-  if (source.video) {
-    const path = join(dir, source.video);
-    if (whole && (await stat(path)).size <= budget) {
-      result.video = media?.[source.video] ?? (await dataUrl(path));
-      result.videoInfo = original;
-    } else {
-      const preview = await previewVideo(dir, startMs, source.durationMs, budget, original);
-      if (!preview) return;
-      result.video = preview.video;
-      result.videoInfo = preview.info;
-      result.preview = true;
-    }
+  const path = join(dir, source.video);
+  if (whole && (await stat(path)).size <= budget) {
+    result.video = media?.[source.video] ?? (await dataUrl(path));
+    result.videoInfo = original;
   } else {
-    const frames = [];
-    for (const frame of result.trials.flatMap((t) => t.frames)) {
-      const path = join(dir, frame.file);
-      frames.push({ frame, path, bytes: (await stat(path)).size });
-    }
-    // 先计入小图，让未用完的额度留给大图。只对超过剩余均摊额度的图片转码。
-    frames.sort((a, b) => a.bytes - b.bytes);
-    let remaining = budget;
-    for (const [i, { frame, path, bytes }] of frames.entries()) {
-      if (bytes <= Math.floor(remaining / (frames.length - i))) {
-        frame.file = media?.[frame.file] ?? (await dataUrl(path));
-        remaining -= bytes;
-      } else {
-        // 原生截图模式不强制安装 FFmpeg。缺少编码器时由调用方保留可用的完整报告。
-        const image = execFileSync('ffmpeg', [
-          '-nostdin',
-          '-v',
-          'error',
-          '-protocol_whitelist',
-          'file',
-          '-i',
-          path,
-          '-frames:v',
-          '1',
-          '-vf',
-          "scale='min(480,iw)':-2",
-          '-q:v',
-          '6',
-          '-f',
-          'image2pipe',
-          '-c:v',
-          'mjpeg',
-          'pipe:1',
-        ]);
-        if (image.length > remaining) return;
-        remaining -= image.length;
-        frame.file = 'data:image/jpeg;base64,' + image.toString('base64');
-        frame.name = frame.name.replace(/\.[^.]+$/, '.jpg');
-        result.preview = true;
-      }
-    }
+    const preview = await previewVideo(dir, startMs, source.durationMs, budget, original);
+    if (!preview) return;
+    result.video = preview.video;
+    result.videoInfo = preview.info;
+    result.preview = true;
   }
   if (result.preview) result.summary = '压缩预览 · ' + (source.summary || '请用原始素材核对细节。');
   if (Buffer.byteLength(JSON.stringify(result)) <= limit) return result;

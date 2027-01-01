@@ -1,6 +1,6 @@
 ---
 name: browser-visual-acceptance
-description: 用 Playwright 或 Chrome DevTools MCP 执行网页真机验收，录屏、截图、核对检查点并在对话中内联展示可交互回放。也用于复核既有网页验收记录。
+description: 用 Playwright 或 Chrome DevTools MCP 执行网页真机验收，录屏、截图、核对检查点并仅在对话中展示视频卡片。也用于复核既有网页验收记录。
 ---
 
 # 浏览器可视化验收
@@ -26,7 +26,7 @@ description: 用 Playwright 或 Chrome DevTools MCP 执行网页真机验收，�
 
 ## 交付
 
-1. 复核后调用 `create_browser_cards({runId})`。返回的 `report` 指向完整报告，交付目录内有 `cards.json`。已有清单时直接使用。鼠标在实测坐标之间插值。
-2. **默认内联回放**。当 `defaultDisplay` 为 `inline` 或旧清单已有内联片段时，按 `inline[].file` 相对交付目录取出片段，核对起止时间。在 Codex 中用 `$visualize` 将各段原样复制到本轮可视化目录，逐段按顺序在最终回复中嵌入，优先宽版。确认播放时进度和画面都在推进。
-3. 仅当用户明确要求 MCP 卡片或宿主弹窗时，按 `host[].reviewId` 调用 `show_browser_review`。宿主和内联的分段可能不同。宿主不支持或无法播放时回到内联回放。
-4. 附完整报告、适用的 `review.mp4` 和关键截图。内联不可用或 `defaultDisplay` 为 `report` 时说明限制并附独立卡片和原始证据。采集目录保留 `native.mp4` 原生录像。压缩预览不能替代原片。纯截图不宣称验证动效。仅要求保存时不展示。
+1. 先复核素材和隐私，再调用 `create_browser_cards({runId})`。读取本轮 `report` 同目录的 `cards.json`，确认每个拟展示片段都有视频和有效时长。旧清单也须检查，不能只凭 HTML 文件名或 `reviewId` 判断。
+2. **对话中只展示视频卡片**。仅当 `defaultDisplay` 为 `inline` 且各段视频均可播放时，用 `$visualize` 将 `inline[].file` 按顺序原样复制到本轮可视化目录并嵌入回复，优先宽版。确认播放进度和画面都在推进。
+3. 仅当用户明确要求 MCP 卡片或宿主弹窗时，按已核实的视频 `host[].reviewId` 调用 `show_browser_review`。宿主不可用时只能改用可播放的内联视频。不要展示旧截图卡片、单张图片或把截图拼成视频代替录屏。
+4. 截图仅保留在完整报告和原始证据中。纯截图、视频缺失、播放失败或 `defaultDisplay` 为 `report` 时，说明限制并提供报告及可用的原始证据链接，不把报告当作内联卡片。纯截图不能证明动效。仅要求本地保存时不展示。保留采集目录的 `native.mp4` 和适用的 `review.mp4`，压缩预览不能替代原片。

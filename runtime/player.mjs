@@ -230,6 +230,13 @@ function fillPage(page, view) {
 
 // 仅明确要求交付时写入卡片区。保留画面、指针提示与复核文案，排除采集日志和磁盘路径。
 async function cards(page, view, out, dir) {
+  const manifest = { defaultDisplay: 'report', original: view.videoInfo, inline: [], host: [] };
+  const save = async () => {
+    await writeFile(join(out, 'cards.json'), JSON.stringify(manifest, null, 2));
+    return manifest;
+  };
+  // 纯截图仅交付完整报告和原始证据，不写内联或宿主卡片。
+  if (!view.video) return save();
   const source = {
     title: view.title,
     summary: view.summary,
@@ -251,12 +258,8 @@ async function cards(page, view, out, dir) {
       zoom,
       moveMs,
     }));
-    const frames = [];
-    if (!view.video)
-      for (const f of t.frames) frames.push({ file: f.file, name: f.file, phase: f.phase, atMs: f.atMs });
-    source.trials.push({ label, startMs, endMs, verdict, note, checks, cues, frames });
+    source.trials.push({ label, startMs, endMs, verdict, note, checks, cues, frames: [] });
   }
-  const manifest = { defaultDisplay: 'inline', original: view.videoInfo, inline: [], host: [] };
   const limit = 1_000_000 - Buffer.byteLength(inlinePage(page, fillPage(page, {}))) - 1;
   for (const kind of ['inline', 'host']) {
     const host = kind === 'host',
@@ -291,15 +294,13 @@ async function cards(page, view, out, dir) {
         }
         list.push(item);
       }
-    } catch (err) {
-      if (host && !manifest.inline.length) throw err;
+    } catch {
       list.length = 0;
       console.warn(host ? '可选的 MCP 卡片不可用。' : '内联预览不完整，请使用完整报告。');
     }
   }
-  if (!manifest.inline.length) manifest.defaultDisplay = 'report';
-  await writeFile(join(out, 'cards.json'), JSON.stringify(manifest, null, 2));
-  return manifest;
+  if (manifest.inline.length) manifest.defaultDisplay = 'inline';
+  return save();
 }
 
 function inlinePage(page, html) {

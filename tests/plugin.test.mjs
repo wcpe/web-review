@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cp, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -60,7 +61,7 @@ test('自动准备的工具限定版本、来源和完整性摘要', () => {
   }
 });
 
-test('仅用插件运行文件在独立目录启动，离线复用 npx 中的两个驱动并生成卡片', async (t) => {
+test('独立安装离线复用两个驱动，纯截图交付仅保留报告和证据', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'browser-review-installed-'));
   const plugin = join(root, 'plugin with spaces');
   const client = new Client({ name: 'plugin-test', version: '1' });
@@ -148,10 +149,15 @@ test('仅用插件运行文件在独立目录启动，离线复用 npx 中的两
     assert.equal(evidence.metadata.tools.includes('click_at'), driver === 'devtools');
     const cards = await call('create_browser_cards', { runId });
     assert(!cards.isError, cards.content[0].text);
-    assert.equal(cards.structuredContent.defaultDisplay, 'inline');
-    assert.equal(cards.structuredContent.inline.length, 1);
-    const shown = await call('show_browser_review', { reviewId: cards.structuredContent.host[0].reviewId });
-    assert.equal(shown._meta.browserReview.trials[0].frames.length, 2);
+    assert.equal(cards.structuredContent.defaultDisplay, 'report');
+    assert.deepEqual(cards.structuredContent.inline, []);
+    assert.deepEqual(cards.structuredContent.host, []);
+    const delivery = dirname(cards.structuredContent.report);
+    assert(!existsSync(join(delivery, 'inline.html')));
+    assert(!existsSync(join(delivery, 'card.html')));
+    const saved = JSON.parse(await readFile(join(delivery, 'evidence.json')));
+    assert.equal(saved.trials[0].frames.length, 2);
+    for (const frame of saved.trials[0].frames) assert(existsSync(join(delivery, frame.file)));
   }
   assert(!existsSync(join(plugin, 'node_modules')));
   assert(!existsSync(join(root, '.cache/browser-review')));
@@ -193,6 +199,16 @@ test('从 Claude 配置启动同一个 MCP 服务，无需浏览器就能校验�
   const result = await client.callTool({ name: 'run_browser_review', arguments: args });
   assert.equal(result.structuredContent.trials, 1);
   assert(!existsSync(join(root, '.cache', 'browser-review')));
+  // 即使旧截图卡片的内容摘要正确，也不能把它发给宿主。
+  const cards = join(root, '.local', 'share', 'browser-review', 'cards');
+  await mkdir(cards, { recursive: true });
+  const payload = JSON.stringify({ trials: [{ frames: [{ file: 'data:image/png;base64,YQ==' }] }] });
+  const reviewId = createHash('sha256').update(payload).digest('hex');
+  await writeFile(join(cards, reviewId + '.json'), payload);
+  const denied = await client.callTool({ name: 'show_browser_review', arguments: { reviewId } });
+  assert.equal(denied.isError, true);
+  assert.match(denied.content[0].text, /仅支持视频卡片/);
+  assert(!denied._meta?.browserReview);
 });
 
 test('MCP 只将本轮编号转换为卡片，保留待核对并拒绝覆盖', async (t) => {
@@ -217,9 +233,9 @@ test('MCP 只将本轮编号转换为卡片，保留待核对并拒绝覆盖', a
   const call = (name, args) => client.callTool({ name, arguments: args });
   const run = await call('run_browser_review', {
     plan: {
-      title: '截图',
+      title: '视频回放',
       url: 'demo',
-      evidence: 'screenshots',
+      evidence: 'both',
       trials: [{ label: '初始', checks: [{ label: '人工检查布局' }] }],
     },
   });
@@ -228,7 +244,7 @@ test('MCP 只将本轮编号转换为卡片，保留待核对并拒绝覆盖', a
   assert.equal(counts['待核对'], 1);
   assert(report.startsWith(root));
   const preview = JSON.parse(await readFile(join(report, '../evidence.json')));
-  assert.equal(preview.trials[0].frames.length, 2);
+  assert.equal(preview.trials[0].frames.length, 3);
   const card = await call('create_browser_cards', { runId });
   assert(!card.isError, card.content[0].text);
   assert.equal(card.structuredContent.defaultDisplay, 'inline');
@@ -242,6 +258,8 @@ test('MCP 只将本轮编号转换为卡片，保留待核对并拒绝覆盖', a
   assert(html.includes(`appInfo: { name: 'Browser Review', version: '${client.getServerVersion().version}' }`));
   const shown = await call(tool.name, { reviewId });
   assert.deepEqual(shown.structuredContent, { reviewId });
+  assert.match(shown._meta.browserReview.video, /^data:video\/mp4;base64,/);
+  assert.deepEqual(shown._meta.browserReview.trials[0].frames, []);
   assert.equal(shown._meta.browserReview.trials[0].checks[0].verdict, '待核对');
   assert(!JSON.stringify(shown).includes(root));
   assert((await call(tool.name, { reviewId: '0'.repeat(64) })).isError);
@@ -250,6 +268,16 @@ test('MCP 只将本轮编号转换为卡片，保留待核对并拒绝覆盖', a
   t.after(() => browser.close());
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
+  const legacy = await browser.newPage();
+  await legacy.evaluate(() => {
+    window.openai = {
+      toolResponseMetadata: { browserReview: { trials: [{ frames: [{ file: 'data:image/png;base64,YQ==' }] }] } },
+    };
+  });
+  await legacy.setContent(html);
+  assert.match(await legacy.locator('#message').textContent(), /仅支持视频卡片/);
+  assert(await legacy.locator('#workspace').isHidden());
+  await legacy.close();
   await page.evaluate((payload) => {
     window.openai = {
       toolResponseMetadata: payload._meta,
@@ -281,7 +309,8 @@ test('MCP 只将本轮编号转换为卡片，保留待核对并拒绝覆盖', a
   );
   await other.setContent(modal);
   await other.locator('#items .check').waitFor({ timeout: 5000 });
-  assert.equal(await other.locator('#still').evaluate((img) => img.naturalWidth > 0), true);
+  await other.waitForFunction(() => document.querySelector('video')?.videoWidth > 0, null, { timeout: 5000 });
+  assert(await other.locator('#still').isHidden());
   assert((await call('create_browser_cards', { runId })).isError);
   assert((await call('create_browser_cards', { runId: '../report' })).isError);
 });

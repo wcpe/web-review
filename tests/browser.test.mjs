@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { demoPlan, record, browserEnv } from '../runtime/capture.mjs';
 import { readPlan, validate, runReview, render } from '../runtime/review.mjs';
+import { renderReview } from '../runtime/player.mjs';
 import { browserTools, browserOptions } from '../runtime/tools.mjs';
 
 async function workspace(t) {
@@ -101,10 +102,34 @@ test('真实录屏、点击时间、聚焦、卡片与浏览器回放', async (t
   }
   assert(trialData.trials[1].cues.some((c) => c.zoom === 1.6));
   const card = await render(dir, true);
+  assert.equal(card.defaultDisplay, 'inline');
   assert.equal(card.host.length, 1);
   assert.equal(card.inline.length, 1);
   assert.equal(card.host[0].video.fps, 30);
   const fragment = await readFile(join(dir, 'delivery', card.inline[0].file), 'utf8');
+  assert(fragment.includes('data:video/mp4;base64,'));
+  assert(!fragment.includes('data:image/png;base64,'));
+  assert((await readFile(card.report, 'utf8')).includes('data:image/png;base64,'));
+  // 同一份录像也可以只导出截图。即使输入有视频，交付仍须服从本次证据模式。
+  const stills = await renderReview({
+    dir,
+    out: join(dir, 'shots'),
+    cardDir: join(dir, 'unused'),
+    evidence: 'screenshots',
+  });
+  assert.equal(stills.defaultDisplay, 'report');
+  assert.deepEqual(stills.inline, []);
+  assert.deepEqual(stills.host, []);
+  assert((await readFile(stills.report, 'utf8')).includes('data:image/png;base64,'));
+  const isolated = await renderReview({
+    dir,
+    out: join(dir, 'video-only'),
+    cardDir: join(dir, 'review.json'),
+    evidence: 'video',
+  });
+  assert.equal(isolated.defaultDisplay, 'inline');
+  assert.equal(isolated.inline.length, 1);
+  assert.deepEqual(isolated.host, []);
   assert(Buffer.byteLength(fragment) < 1000000);
   const tools = await browserTools(false);
   const browser = await tools.chromium.launch({ env: browserEnv(), ...(await browserOptions(tools)) });
@@ -129,6 +154,11 @@ test('真实录屏、点击时间、聚焦、卡片与浏览器回放', async (t
   await page.locator('#workspace').evaluate((node) => node.remove());
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   assert.deepEqual(exceptions, []);
+  const broken = await browser.newPage();
+  await broken.setContent(fragment.replace(/data:video\/mp4;base64,[A-Za-z0-9+/=]+/, 'data:video/mp4;base64,YQ=='));
+  await broken.getByText(/视频加载失败/).waitFor({ timeout: 5000 });
+  assert(await broken.locator('#still').isHidden());
+  assert.equal(await broken.locator('#thumbs img').count(), 0);
 });
 
 test('目标返回错误页面时，不能以隐藏检查通过验收', async (t) => {

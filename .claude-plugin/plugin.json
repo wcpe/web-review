@@ -1,7 +1,7 @@
 {
   "name": "browser-review",
-  "version": "0.5.1",
-  "description": "使用 Playwright 或 Chrome DevTools MCP 验收网页，录制操作、截取关键画面并展示交互式回放卡片。",
+  "version": "0.6.0",
+  "description": "使用 Playwright 或 Chrome DevTools MCP 验收网页，对话中仅展示视频卡片，截图保留在报告与原始证据中。",
   "author": {
     "name": "wcpe",
     "url": "https://github.com/wcpe"

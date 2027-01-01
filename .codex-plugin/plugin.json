@@ -1,24 +1,24 @@
 {
   "name": "browser-review",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "author": { "name": "wcpe", "url": "https://github.com/wcpe" },
   "homepage": "https://github.com/wcpe/web-review",
-  "description": "使用 Playwright 或 Chrome DevTools MCP 验收网页，录制操作、截取关键画面并展示交互式回放卡片。",
+  "description": "使用 Playwright 或 Chrome DevTools MCP 验收网页，对话中仅展示视频卡片，截图保留在报告与原始证据中。",
   "skills": "./skills/",
   "mcpServers": "./.codex-mcp.json",
   "interface": {
     "displayName": "浏览器可视化验收",
     "developerName": "wcpe",
     "websiteURL": "https://github.com/wcpe/web-review",
-    "shortDescription": "录制浏览器操作，按步骤查看检查结果和截图",
+    "shortDescription": "录制浏览器操作，用视频卡片回看检查结果",
     "category": "Developer Tools",
     "capabilities": ["Interactive", "Read", "Write"],
     "brandColor": "#14776E",
     "composerIcon": "./assets/icon.svg",
     "logo": "./assets/icon.svg",
     "defaultPrompt": [
-      "用 Playwright 验收本地页面，返回视频、截图和验收卡片。",
-      "用 Chrome DevTools MCP 运行浏览器验收示例并展示卡片。"
+      "用 Playwright 验收本地页面，展示视频卡片并附完整报告。",
+      "用 Chrome DevTools MCP 运行浏览器验收示例并展示视频卡片。"
     ]
   }
 }

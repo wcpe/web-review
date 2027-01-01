@@ -1498,14 +1498,15 @@
           metadata?.mcp_tool_result?._meta?.browserReview ??
           metadata?.call_tool_result?._meta?.browserReview;
         if (!value) return;
-        const isImage = (f) => typeof f.file === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(f.file);
         if (
           !Array.isArray(value.trials) ||
           !value.trials.length ||
-          !value.trials.every((t) => Array.isArray(t.frames) && t.frames.every(isImage)) ||
-          (value.video && !/^data:video\/mp4;base64,/.test(value.video))
+          !value.trials.every((t) => Array.isArray(t?.frames) && !t.frames.length) ||
+          value.media ||
+          typeof value.video !== 'string' ||
+          !/^data:video\/mp4;base64,.+/.test(value.video)
         )
-          return status('无效的卡片素材');
+          return status('仅支持视频卡片，请查看完整报告。');
         reviewId = result?.structuredContent?.reviewId ?? bridge?.toolOutput?.reviewId;
         data = { ...value, evidence: false, compact: host === 'card' };
         status();
@@ -1571,11 +1572,11 @@
               );
             })
             .catch(() => {
-              if (!data) status('宿主未提供卡片数据，请打开报告目录的 card.html。');
+              if (!data) status('宿主未提供视频卡片，请查看完整报告。');
             });
         }
         setTimeout(() => {
-          if (!data) status('未收到验收记录，请返回原卡片或打开 card.html。');
+          if (!data) status('未收到验收记录，请查看完整报告。');
         }, 9000);
       }
       async function openHostModal() {
@@ -2756,6 +2757,8 @@
         updatePlayback();
       }
       function init() {
+        if (host && (!data?.video || data.media || data.trials.some((t) => t.frames?.length)))
+          return status('仅支持视频卡片，请查看完整报告。');
         if (data.media) {
           if (data.video) data.video = data.media[data.video];
           for (const trial of data.trials) {
@@ -2829,7 +2832,7 @@
           movie.onerror = () =>
             status(
               data.video === 'review.mp4'
-                ? '请解压完整报告，确保 review.mp4 与 index.html 在同一目录，或打开单文件 card.html。'
+                ? '请解压完整报告，确保 review.mp4 与 index.html 在同一目录。'
                 : '视频加载失败，请用支持该视频编码的浏览器打开报告。',
             );
           movie.src = data.video;

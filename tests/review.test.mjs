@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -68,7 +68,7 @@ test('播放器拒绝越界的步骤、检查点和坐标', () => {
   }
   assert.throws(() => timeline({ ...report, trials: [clip, clip] }));
 });
-test('独立渲染仅包含已复核的素材和文案，标题按纯文本呈现', async (t) => {
+test('纯截图仅生成报告和证据，卡片清单为空且不写宿主目录', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'browser-render-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -81,22 +81,21 @@ test('独立渲染仅包含已复核的素材和文案，标题按纯文本呈�
   await writeFile(join(dir, 'review.json'), JSON.stringify(input));
   const opts = { dir, out: join(dir, 'view'), cardDir: join(dir, 'cards'), evidence: 'screenshots' };
   const output = await renderReview(opts);
-  assert.equal(output.defaultDisplay, 'inline');
-  for (const file of ['index.html', output.host[0].file, output.inline[0].file]) {
-    const html = await readFile(join(opts.out, file), 'utf8');
-    assert(!html.includes(input.title));
-    assert(!html.includes('omit-me'));
-    assert(html.includes(png));
-  }
+  assert.equal(output.defaultDisplay, 'report');
+  assert.deepEqual(output.inline, []);
+  assert.deepEqual(output.host, []);
+  const manifest = JSON.parse(await readFile(join(opts.out, 'cards.json')));
+  assert.deepEqual(manifest, { defaultDisplay: 'report', inline: [], host: [] });
+  assert.deepEqual((await readdir(opts.out)).sort(), ['cards.json', 'evidence.json', 'index.html', 'one-before.png']);
+  await assert.rejects(readdir(opts.cardDir), { code: 'ENOENT' });
+  const html = await readFile(output.report, 'utf8');
+  assert(!html.includes(input.title));
+  assert(!html.includes('omit-me'));
+  assert(html.includes(png));
+  assert.equal(await readFile(join(opts.out, 'one-before.png'), 'base64'), png);
   await assert.rejects(renderReview(opts), { code: 'EEXIST' });
-  const isolated = join(dir, 'isolated');
-  const fallback = await renderReview({ ...opts, out: isolated, cardDir: join(dir, 'raw.png') });
-  assert.equal(fallback.defaultDisplay, 'inline');
-  assert.deepEqual(fallback.host, []);
-  assert.equal(
-    await readFile(join(isolated, fallback.inline[0].file), 'utf8'),
-    await readFile(join(opts.out, output.inline[0].file), 'utf8'),
-  );
+  await assert.rejects(renderReview({ ...opts, evidence: 'both', out: join(dir, 'no-video') }), /素材不一致/);
+  await assert.rejects(readdir(opts.cardDir), { code: 'ENOENT' });
   input.trials[0].screenshots = ['../outside.png'];
   await writeFile(join(dir, 'review.json'), JSON.stringify(input));
   await assert.rejects(renderReview({ ...opts, out: join(dir, 'bad') }), /相对路径/);
